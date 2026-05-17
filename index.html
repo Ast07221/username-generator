@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Username Generator</title>
+
+<style>
+body{
+    margin:0;
+    font-family:system-ui;
+    background:#0b0b0b;
+    color:#fff;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow-x:hidden;
+}
+.wrapper{
+    width:100%;
+    max-width:760px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:20px 20px 120px 20px;
+    box-sizing:border-box;
+    position:relative;
+    margin:auto;
+}
+.output{
+    width:100%;
+    max-width:580px;
+    text-align:left;
+    max-height:calc(100vh - 180px);
+    overflow-y:auto;
+    padding-bottom:10px;
+    box-sizing:border-box;
+}
+.card{
+    width:100%;
+    padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,0.05);
+}
+.line{
+    margin:6px 0;
+    line-height:1.5;
+    font-size:18px;
+    word-break:break-all;
+}
+.label{
+    color:#6f6f6f;
+}
+.value{
+    color:#fff;
+}
+.username{
+    font-family:monospace;
+    font-size:22px;
+    letter-spacing:1px;
+}
+.loader{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -120px);
+    font-family:monospace;
+    font-size:11px;
+    letter-spacing:4px;
+    color:#7a7a7a;
+    opacity:.72;
+    pointer-events:none;
+    text-transform:uppercase;
+    user-select:none;
+}
+.topbar{
+    position:fixed;
+    bottom:25px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:16px;
+    align-items:center;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+button, select{
+    background:#0b0b0b;
+    border:none;
+    color:#fff;
+    cursor:pointer;
+    font-size:14px;
+}
+select option{
+    background:#0b0b0b;
+    color:#fff;
+}
+input[type="number"]{
+    width:50px;
+    background:none;
+    border:none;
+    color:#fff;
+    text-align:center;
+    font-size:14px;
+    outline:none;
+}
+label{
+    font-size:13px;
+    color:#9a9a9a;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    cursor:pointer;
+}
+.notice{
+    position:fixed;
+    top:18px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:12px;
+    color:#888;
+    opacity:0;
+    transition:.25s;
+}
+.typingCursor{
+    display:inline-block;
+    width:1px;
+    height:18px;
+    background:#888;
+    margin-left:4px;
+    vertical-align:middle;
+    animation:blink .9s infinite;
+}
+.copySingle{
+    font-size:11px;
+    color:#777;
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+    padding-top:6px;
+}
+.copySingle:hover{
+    color:#fff;
+}
+
+@keyframes blink{
+    0%{opacity:0;}
+    50%{opacity:1;}
+    100%{opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="notice" id="notice">copied</div>
+
+<div class="wrapper">
+    <div class="loader" id="loader">
+        INITIALIZING<span class="typingCursor"></span>
+    </div>
+
+    <div class="output" id="output"></div>
+</div>
+
+<div class="topbar">
+    <button onclick="generateUsernames()">generate</button>
+    <button onclick="copyAll()">copy</button>
+    <button onclick="clearAll()">clear</button>
+
+    <input id="countSelect" type="number" value="5" min="1" max="20">
+</div>
+
+<script>
+
+const output = document.getElementById("output");
+const notice = document.getElementById("notice");
+const loader = document.getElementById("loader");
+
+let currentUsernames = [];
+
+const adjectives = [
+"fast","dark","silent","cool","red","blue","neon","wild","sharp","smart",
+"lucky","mighty","atomic","crazy","frost","fire","ghost","storm"
+];
+
+const nouns = [
+"wolf","lion","hawk","dragon","ninja","ghost","rider","hunter","storm","snake",
+"panther","eagle","robot","shadow","king","player","coder","beast"
+];
+
+function showNotice(text){
+    notice.textContent = text;
+    notice.style.opacity = 1;
+    setTimeout(()=>notice.style.opacity = 0, 1200);
+}
+
+function random(arr){
+    return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function generateUsername(){
+    const a = random(adjectives);
+  const b = random(nouns);
+    const num = Math.floor(Math.random()*999);
+    return `${a}${b}${num}`;
+}
+
+function copySingle(text){
+    navigator.clipboard.writeText(text);
+    showNotice("copied");
+}
+
+function typeUsernames(list){
+    output.innerHTML = "";
+
+    list.forEach((username,index)=>{
+        const card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+            <div class="line" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                <div style="flex:1;cursor:pointer;" onclick="copySingle('${username}')">
+                    <span class="label">Username:</span>
+                    <span class="value username" id="u${index}"></span>
+                    <span class="typingCursor" id="c${index}"></span>
+                </div>
+                <div class="copySingle" onclick="copySingle('${username}')">
+                    copy
+                </div>
+            </div>
+        `;
+
+        output.appendChild(card);
+
+        const target = document.getElementById(`u${index}`);
+        const cursor = document.getElementById(`c${index}`);
+
+        let i = 0;
+        function typeChar(){
+            if(i < username.length){
+                target.textContent += username[i];
+                i++;
+                setTimeout(typeChar, 10);
+            } else {
+                cursor.remove();
+            }
+        }
+
+        setTimeout(typeChar, index * 120);
+    });
+}
+
+function generateUsernames(){
+    loader.style.display = "block";
+    output.innerHTML = "";
+
+    setTimeout(()=>{
+        const count = Math.max(1, Math.min(20, parseInt(document.getElementById("countSelect").value) || 5));
+
+        const list = [];
+        for(let i=0;i<count;i++){
+            list.push(generateUsername());
+        }
+
+        currentUsernames = list;
+        loader.style.display = "none";
+        typeUsernames(list);
+
+    }, 300);
+}
+
+function copyAll(){
+    if(!currentUsernames.length) return;
+    navigator.clipboard.writeText(currentUsernames.join("\n"));
+    showNotice("copied");
+}
+
+function clearAll(){
+    output.innerHTML = "";
+    currentUsernames = [];
+    loader.style.display = "block";
+}
+
+window.onload = generateUsernames;
+
+</script>
+
+</body>
+</html>
